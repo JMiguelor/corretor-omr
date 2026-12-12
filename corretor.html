@@ -639,6 +639,25 @@
     return "?";
   }
 
+  function updateTable() {
+    const tbody = document.querySelector('#resultsTable tbody');
+    tbody.innerHTML = studentRecords.map(r => `
+      <tr>
+        <td>${r.anoTurma}</td>
+        <td>${r.num}</td>
+        <td>${r.teste}</td>
+        <td>${r.gStats[0].screen}</td>
+        <td>${r.gStats[1].screen}</td>
+        <td>${r.gStats[2].screen}</td>
+        <td>${r.gStats[3].screen}</td>
+        <td><strong>${r.totalStat.screen}</strong></td>
+      </tr>
+    `).join('');
+    document.getElementById('count').innerText = studentRecords.length;
+    document.getElementById('btnExport').disabled = studentRecords.length === 0;
+  }
+
+
     function evaluateSheet(bin, W, H, ctx, mode) {
     let turma, ano, numAluno, periodo, dominio, aval, groupConfigs;
     const numLabels = Array.from({ length: 20 }, (_, i) => String(i + 1));
@@ -776,6 +795,51 @@
       document.getElementById('btnClear').style.display = 'block';
     }
   }
+  
+   async function exportCSV() {
+    const header = "Ano_Turma;Numero;Teste;G1;G2;G3;G4;Total;G1_%;G2_%;G3_%;G4_%;Total_%\n";
+    const rows = studentRecords.map(r => [
+      r.anoTurma,
+      r.num,
+      r.teste,
+      r.gStats[0].csvCorr,
+      r.gStats[1].csvCorr,
+      r.gStats[2].csvCorr,
+      r.gStats[3].csvCorr,
+      r.totalStat.csvCorr,
+      r.gStats[0].csvPct,
+      r.gStats[1].csvPct,
+      r.gStats[2].csvPct,
+      r.gStats[3].csvPct,
+      r.totalStat.csvPct
+    ].join(";")).join("\n");
+
+    const csvPlain = header + rows;
+    const csvWithBom = "\uFEFF" + csvPlain;
+    const turmaInfo = studentRecords.length > 0 ? `${studentRecords[0].anoTurma}_${studentRecords[0].teste}` : "pauta";
+    const fileName = `OMR_${turmaInfo}.csv`;
+
+    // 1. No GitHub/Chrome (HTTPS): partilha o ficheiro CSV em anexo
+    try {
+      const file = new File([csvWithBom], fileName, { type: 'text/csv;charset=utf-8;' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: `Pauta OMR - ${turmaInfo}`,
+          text: `Resultados OMR (${studentRecords.length} alunos).`
+        });
+        return;
+      }
+    } catch (err) {
+      if (err.name === 'AbortError') return;
+    }
+
+    // 2. No APK (sem aviso de HTTP/HTTPS URI): abre diretamente o Gmail/Email com a pauta pronta
+    const subject = encodeURIComponent(`Pauta OMR - ${turmaInfo}`);
+    const body = encodeURIComponent(csvPlain);
+    window.location.href = `mailto:?subject=${subject}&body=${body}`;
+  }
+
 
 </script>
 </body>
