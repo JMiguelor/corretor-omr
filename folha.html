@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <title>Folha de Respostas OMR v2 - EB 2,3 de Pevidém</title>
+  <style>
+    @page { size: A4; margin: 0; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: Arial, sans-serif;
+      background: #eee;
+      display: flex;
+      justify-content: center;
+    }
+    .page-a4 {
+      width: 210mm;
+      height: 297mm;
+      background: white;
+      box-sizing: border-box;
+      padding: 13mm 9mm 10mm 9mm; /* Ligeiro ajuste para caber o rodapé sem transbordar */
+      position: relative;
+      overflow: hidden; /* Impede que gere uma 2.ª página em branco */
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+    @media print {
+      html, body { background: white; height: 297mm; overflow: hidden; }
+      .page-a4 { box-shadow: none; }
+      .no-print { display: none !important; }
+      [contenteditable] { background: transparent !important; outline: none !important; }
+    }
+
+
+
+
+    [contenteditable] {
+      cursor: text;
+      border-radius: 2px;
+      padding: 0 2px;
+    }
+    [contenteditable]:hover, [contenteditable]:focus {
+      background: #fffbeb;
+      outline: 1px dashed #d97706;
+    }
+
+    /* Cabeçalho Institucional */
+    .header-free-zone {
+      margin: 0 6mm;
+      display: flex;
+      flex-direction: column;
+    }
+	
+	    /* Bordas finas (hairline) no cabeçalho */
+    .inst-table, .inst-table td,
+    .name-box, .result-box, .obs-box,
+    .domains-table, .domains-table th, .domains-table td {
+      border: 0.25pt solid #333;
+    }
+
+    .inst-table {
+      width: 100%;
+      border-collapse: collapse;
+
+    }
+    .inst-table td {
+
+      padding: 1.5mm 2.5mm;
+      vertical-align: middle;
+      text-align: center;
+    }
+    .logo-cell { width: 15mm; padding: 1mm !important; }
+    .logo-box {
+      width: 12mm;
+      height: 12mm;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .logo-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .inst-col-left, .inst-col-right { width: 50%; }
+    .inst-main-line { font-size: 11pt; font-weight: bold; line-height: 1.25; }
+    .inst-sub-line { font-size: 9pt; line-height: 1.25; margin-top: 0.6mm; color: #222; }
+
+    .student-bar {
+      margin-top: 4px;
+      display: flex;
+      gap: 1mm;
+      height: 12mm;
+    }
+    .name-box {
+      flex: 1;
+
+      padding: 1.5mm 2.5mm;
+      font-size: 9pt;
+	  font-weight: normal;
+	  font-style: italic;
+      display: flex;
+      align-items: center;
+    }
+    .result-box {
+      width: 58mm;
+      box-sizing: border-box;
+
+      padding: 1.5mm 2.5mm;
+      font-size: 9pt;
+     font-style: italic;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .bottom-header-bar {
+      margin-top: 4px;
+      display: flex;
+      align-items: stretch;
+      gap: 1mm;
+    }
+    .obs-box {
+      flex: 1;
+
+      padding: 1.5mm 2.5mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .obs-title { font-size: 9pt; font-style: italic; }
+    .obs-footer { display: flex; font-size: 9pt; font-style: italic; }
+    .obs-enc { width: 65%; }
+    .obs-prof { width: 35%; }
+
+    .domains-box { width: 58mm; flex-shrink: 0; }
+    .domains-table {
+      width: 100%;
+      border-collapse: collapse;
+
+      table-layout: fixed;
+      text-align: center;
+    }
+    .domains-table th, .domains-table td {  padding: 0.3mm 0.5mm; }
+    .domains-table .dom-header { font-size: 8pt; font-style: italic; height: 4mm; }
+    .domains-table .dom-labels { font-size: 8pt; font-weight: bold; height: 4mm; background: #f5f5f5; }
+    .domains-table .dom-values { height: 9.5mm; }
+
+    /* ============================================================
+       ZONA OMR DE ALTA PRECISÃO (192mm x 208mm)
+       ============================================================ */
+    .omr-container {
+      margin-top: 4mm;
+      width: 192mm;
+      height: 208mm;
+      position: relative;
+      box-sizing: border-box;
+    }
+
+    /* Âncoras "Olho de Boi" (9mm x 9mm): Quadrado preto + anel branco + centro preto */
+    .anchor {
+      width: 9mm;
+      height: 9mm;
+      position: absolute;
+      box-sizing: border-box;
+      border: 1.6mm solid #000;
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .anchor::after {
+      content: "";
+      width: 2.8mm;
+      height: 2.8mm;
+      background: #000;
+      display: block;
+    }
+    .tl { top: 0; left: 0; }
+    .tr { top: 0; right: 0; }
+    .bl { bottom: 0; left: 0; }
+    .br { bottom: 0; right: 0; }
+
+    /* Bolha OMR Circular Limpa (5.2mm) */
+    /* Quadrado exterior (5.6mm) para anular + Círculo interior (3.8mm) para responder */
+    /* Quadrado exterior (5.6mm) para anular + Círculo interior (3.8mm) para responder */
+    .bubble {
+      position: absolute;
+      width: 5.6mm;
+      height: 5.6mm;
+      border: 0.9pt solid #666;
+      border-radius: 0.7mm;
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 6pt;
+      color: #444;
+      transform: translate(-50%, -50%);
+      user-select: none;
+    }
+    .bubble::after {
+      content: "";
+      width: 3.8mm;
+      height: 3.8mm;
+      border: 0.65pt solid #888;
+      border-radius: 50%;
+      position: absolute;
+    }
+    /* Bolhas da identificação ligeiramente mais compactas (4.8mm) para caber 1..20 numa linha */
+    .bubble.meta-b {
+      width: 4.8mm;
+      height: 4.8mm;
+      font-size: 5.5pt;
+    }
+    .bubble.meta-b::after {
+      width: 3.2mm;
+      height: 3.2mm;
+    }
+
+
+
+    /* Rótulos e Molduras Visuais (ignorados pelo leitor) */
+    .meta-frame {
+      position: absolute;
+      top: 11mm;
+      left: 6mm;
+      width: 180mm;
+      height: 19mm;
+      border-bottom: 1.2pt solid #444;
+      box-sizing: border-box;
+    }
+    .lbl {
+      position: absolute;
+      font-size: 7.5pt;
+      font-weight: bold;
+      color: #111;
+      transform: translateY(-50%);
+      text-align: right;
+    }
+    .group-frame {
+      position: absolute;
+      width: 84mm;
+      height: 81mm;
+      border: 0.7pt solid #bbb;
+      border-radius: 2mm;
+      box-sizing: border-box;
+      padding: 1.5mm 3mm;
+    }
+    .group-title {
+      font-size: 8pt;
+      font-weight: bold;
+      color: #222;
+      text-transform: uppercase;
+      border-bottom: 0.5pt solid #ddd;
+      padding-bottom: 0.8mm;
+    }
+    .q-num-lbl {
+      position: absolute;
+      font-size: 8.5pt;
+      font-weight: bold;
+      color: #111;
+      transform: translateY(-50%);
+      text-align: right;
+      width: 7mm;
+    }
+
+    .toolbar {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      background: #1f2937;
+      color: white;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    }
+    .toolbar button {
+      background: #10b981;
+      color: #000;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 13px;
+    }
+
+    .miguelor {
+      color: #444;
+      border: none;
+      margin: 3mm 40mm 0 40mm; /* Usando mm em vez de px para manter precisão A4 */
+      border-top: 0.25pt solid #999;
+      font-weight: normal;
+      font-style: italic;
+      text-align: center;
+      font-size: 7.5pt;
+    }
+  </style>
+</head>
+
+
+<body>
+
+<div class="toolbar no-print">
+  <strong>Folha OMR v2 (Alta Precisão)</strong>
+  <button onclick="window.print()">Imprimir / Guardar PDF</button>
+</div>
+
+<div class="page-a4">
+  <div class="header-free-zone">
+    <table class="inst-table">
+      <tr>
+        <td class="logo-cell"><div class="logo-box"><img id="mascotImg" src="" alt="Mascote"></div></td>
+        <td class="inst-col-left">
+          <div class="inst-main-line" contenteditable="true" id="ed-school">Escola EB 2, 3 de Pevidém</div>
+          <div class="inst-sub-line" contenteditable="true" id="ed-subject">Português | 2026/2027</div>
+        </td>
+        <td class="inst-col-right">
+          <div class="inst-main-line" contenteditable="true" id="ed-eval">Avaliação da Unidade 1</div>
+          <div class="inst-sub-line" contenteditable="true" id="ed-date">dezembro de 2026</div>
+        </td>
+        <td class="logo-cell"><div class="logo-box"><img id="flagImg" src="" alt="Bandeira"></div></td>
+      </tr>
+    </table>
+
+    <div class="student-bar">
+      <div class="name-box">Nome:&nbsp;</div>
+      <div class="result-box"><span>Resultado:</span><span>%</span></div>
+    </div>
+
+    <div class="bottom-header-bar">
+      <div class="obs-box">
+        <div class="obs-title" contenteditable="true" id="ed-obs">Observações:</div>
+        <div class="obs-footer">
+          <span class="obs-enc">O Enc. de Educação:</span>
+          <span class="obs-prof">| O Professor:</span>
+        </div>
+      </div>
+      <div class="domains-box">
+        <table class="domains-table">
+          <tr><th colspan="5" class="dom-header">Por domínio / critério</th></tr>
+          <tr class="dom-labels"><td>O</td><td>L</td><td>EL</td><td>G</td><td>E</td></tr>
+          <tr class="dom-values"><td></td><td></td><td></td><td></td><td></td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ZONA OMR -->
+  <div class="omr-container" id="omr-area">
+    <div class="anchor tl"></div>
+    <div class="anchor tr"></div>
+    <div class="anchor bl"></div>
+    <div class="anchor br"></div>
+    <div class="meta-frame"></div>
+  </div>
+  
+  <div class="miguelor"> Corretor OMR by jomiguelor@gmail.com (2026)</div>
+</div>
+
+
+
+<script>
+  document.getElementById('mascotImg').src = "mascote.png";
+  document.getElementById('flagImg').src = "bandeira.png";
+
+  const omr = document.getElementById('omr-area');
+
+  function addLabel(text, x_mm, y_mm, width_mm = 12) {
+    const el = document.createElement('div');
+    el.className = 'lbl';
+    el.style.left = (x_mm - width_mm) + 'mm';
+    el.style.top = y_mm + 'mm';
+    el.style.width = width_mm + 'mm';
+    el.textContent = text;
+    omr.appendChild(el);
+  }
+
+  function addBubble(label, x_mm, y_mm, isMeta = false) {
+    const el = document.createElement('div');
+    el.className = isMeta ? 'bubble meta-b' : 'bubble';
+    el.style.left = x_mm + 'mm';
+    el.style.top = y_mm + 'mm';
+    el.textContent = label;
+    omr.appendChild(el);
+  }
+
+  // ============================================================
+  // GEOMETRIA EXATA DO CABEÇALHO DE IDENTIFICAÇÃO (em mm)
+  // ============================================================
+  const yMeta1 = 15.0; // Linha 1: Turma + N.º (1 a 20)
+  const yMeta2 = 23.0; // Linha 2: Ano + Período + Domínio + Avaliação
+  const stepMeta = 5.9;
+
+  // 1. Esquerda alinhada em 21.5mm (Turma em cima, Ano em baixo)
+  addLabel("Turma:", 17.5, yMeta1, 11);
+  ['A', 'B', 'C'].forEach((v, i) => addBubble(v, 21.5 + i * stepMeta, yMeta1, true));
+
+  addLabel("Ano:", 17.5, yMeta2, 11);
+  ['7', '8', '9'].forEach((v, i) => addBubble(v, 21.5 + i * stepMeta, yMeta2, true));
+
+  // 2. N.º (1..20) de 60.0mm até 172.1mm (deixa folga limpa para "Período:")
+  addLabel("N.º:", 56.0, yMeta1, 8);
+  for (let i = 0; i < 20; i++) {
+    addBubble(String(i + 1), 60.0 + i * stepMeta, yMeta1, true);
+  }
+
+  // 3. Linha 2 alinhada à esquerda com o N.º (60.0mm) e à direita com o 20 (172.1mm)
+  addLabel("Período:", 56.0, yMeta2, 14);
+  ['1', '2', '3'].forEach((v, i) => addBubble(v, 60.0 + i * stepMeta, yMeta2, true));
+
+  addLabel("Domín.:", 95.5, yMeta2, 13);
+  ['O', 'L', 'EL', 'G', 'T'].forEach((v, i) => addBubble(v, 99.5 + i * stepMeta, yMeta2, true));
+
+  // Último quadro (i=5) fica em 142.6 + 5 * 5.9 = 172.1mm (exatamente alinhado com o 20)
+  addLabel("Aval.:", 138.6, yMeta2, 11);
+  ['1', '2', '3', '4', '5', '6'].forEach((v, i) => addBubble(v, 142.6 + i * stepMeta, yMeta2, true));
+
+
+
+
+  // ============================================================
+  // GEOMETRIA EXATA DOS 4 GRUPOS DE QUESTÕES (em mm)
+  // ============================================================
+  const groupConfigs = [
+    { num: 1, startQ: 1,  frameX: 6,   frameY: 34,  firstBubbleX: 22.0, firstBubbleY: 44.5 },
+    { num: 2, startQ: 11, frameX: 6,   frameY: 119, firstBubbleX: 22.0, firstBubbleY: 129.5 },
+    { num: 3, startQ: 21, frameX: 102, frameY: 34,  firstBubbleX: 118.0, firstBubbleY: 44.5 },
+    { num: 4, startQ: 31, frameX: 102, frameY: 119, firstBubbleX: 118.0, firstBubbleY: 129.5 }
+  ];
+
+	const optLabels = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+  const qRowStep = 7.2; // Espaçamento vertical entre questões
+  const qOptStep = 9.2; // Espaçamento horizontal entre opções A-F
+
+  groupConfigs.forEach(g => {
+    const frame = document.createElement('div');
+    frame.className = 'group-frame';
+    frame.style.left = g.frameX + 'mm';
+    frame.style.top = g.frameY + 'mm';
+    frame.innerHTML = `<div class="group-title">Grupo ${g.num}</div>`;
+    omr.appendChild(frame);
+
+    for (let r = 0; r < 10; r++) {
+      const qNum = g.startQ + r;
+      const cy = g.firstBubbleY + r * qRowStep;
+
+      const numLbl = document.createElement('div');
+      numLbl.className = 'q-num-lbl';
+      numLbl.style.left = (g.firstBubbleX - 12.5) + 'mm';
+      numLbl.style.top = cy + 'mm';
+      numLbl.textContent = qNum + '.';
+      omr.appendChild(numLbl);
+
+      optLabels.forEach((opt, oIdx) => {
+        addBubble(opt, g.firstBubbleX + oIdx * qOptStep, cy);
+      });
+    }
+  });
+
+  window.onload = function() {
+    ['ed-school', 'ed-subject', 'ed-eval', 'ed-date', 'ed-obs'].forEach(id => {
+      const el = document.getElementById(id);
+      const savedText = localStorage.getItem('pevidem_' + id);
+      if (savedText) el.innerHTML = savedText;
+      el.addEventListener('input', () => localStorage.setItem('pevidem_' + id, el.innerHTML));
+    });
+  };
+</script>
+</body>
+</html>
