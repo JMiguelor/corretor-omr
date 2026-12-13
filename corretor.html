@@ -128,9 +128,10 @@
 
   <div class="status" id="status">A iniciar câmara...</div>
 
-  <div style="display:flex; gap:8px; width:100%; max-width:500px; margin-bottom:8px;">
-    <button id="btnModeA4" onclick="setFormat('A4')" style="flex:1; padding:8px; font-size:0.85rem; background:#10b981; color:#000;">Formato A4 (40 itens)</button>
-    <button id="btnModeA5" onclick="setFormat('A5')" style="flex:1; padding:8px; font-size:0.85rem; background:#252525; color:#aaa; border:1px solid #444;">Formato A5 (15 itens)</button>
+  <div style="display:flex; gap:6px; width:100%; max-width:500px; margin-bottom:8px;">
+    <button id="btnModeA4" onclick="setFormat('A4')" style="flex:1; padding:8px 4px; font-size:0.78rem; background:#10b981; color:#000;">A4 (40 itens)</button>
+    <button id="btnModeA5" onclick="setFormat('A5')" style="flex:1; padding:8px 4px; font-size:0.78rem; background:#252525; color:#aaa; border:1px solid #444;">A5 (15 A–G)</button>
+    <button id="btnModeA5_30" onclick="setFormat('A5_30')" style="flex:1; padding:8px 4px; font-size:0.78rem; background:#252525; color:#aaa; border:1px solid #444;">A5 (30 A–D)</button>
   </div>
 
   <div class="camera-box">
@@ -178,15 +179,16 @@
   const previewBox = document.getElementById('previewBox');
   const statusEl = document.getElementById('status');
 
-  // Geometria exata do folha_v2.html (192mm x 208mm, âncoras 9x9mm -> centros a 4.5mm)
-  // Configuração dinâmica de formato (A4 vs A5)
+  // Distância entre centros das 4 âncoras (9x9mm -> centro a 4.5mm dos bordos)
   const FORMATS = {
-    A4: { spanW: 183.0, spanH: 199.0, maxQ: 40 }, // 192 - 9 = 183mm, 208 - 9 = 199mm
-    A5: { spanW: 127.0, spanH: 158.0, maxQ: 15 }  // 136 - 9 = 127mm, 167 - 9 = 158mm
+    A4:    { label: 'A4',        spanW: 183.0, spanH: 199.0, maxQ: 40 }, // 192 - 9 = 183mm, 208 - 9 = 199mm
+    A5:    { label: 'A5 15Q',    spanW: 113.5, spanH: 145.0, maxQ: 15 }, // 122.5 - 9 = 113.5mm, 154 - 9 = 145mm
+    A5_30: { label: 'A5 30Q',    spanW: 113.5, spanH: 145.0, maxQ: 30 }  // 122.5 - 9 = 113.5mm, 154 - 9 = 145mm
   };
 
   const urlParams = new URLSearchParams(window.location.search);
-  let currentFormat = urlParams.get('formato') === 'A5' ? 'A5' : 'A4';
+  const paramFmt = urlParams.get('formato');
+  let currentFormat = FORMATS[paramFmt] ? paramFmt : 'A4';
 
   const ANCHOR_OFFSET_MM = 4.5;
   const PX_PER_MM = 5.2;
@@ -197,7 +199,7 @@
   const toPxY = (mm) => (mm - ANCHOR_OFFSET_MM) * PX_PER_MM;
 
   function setFormat(fmt) {
-    if (currentFormat === fmt) return;
+    if (!FORMATS[fmt] || currentFormat === fmt) return;
     if (studentRecords.length > 0 && !confirm("Mudar de formato irá limpar os registos atuais desta sessão. Continuar?")) return;
     currentFormat = fmt;
     W = Math.round(FORMATS[currentFormat].spanW * PX_PER_MM);
@@ -213,20 +215,25 @@
     document.getElementById('btnClear').style.display = 'none';
     updateFormatButtons();
     statusEl.style.borderLeftColor = "#f59e0b";
-    statusEl.innerText = `Modo ${fmt} (${FORMATS[fmt].maxQ} itens) ativo! Enquadre a folha de Chave e toque em '1. Ler Chave'.`;
+    statusEl.innerText = `Modo ${FORMATS[fmt].label} (${FORMATS[fmt].maxQ} itens) ativo! Enquadre a folha de Chave e toque em '1. Ler Chave'.`;
   }
 
   function updateFormatButtons() {
-    const b4 = document.getElementById('btnModeA4');
-    const b5 = document.getElementById('btnModeA5');
-    if (!b4 || !b5) return;
-    b4.style.background = currentFormat === 'A4' ? '#10b981' : '#252525';
-    b4.style.color = currentFormat === 'A4' ? '#000' : '#aaa';
-    b5.style.background = currentFormat === 'A5' ? '#10b981' : '#252525';
-    b5.style.color = currentFormat === 'A5' ? '#000' : '#aaa';
+    const map = [
+      ['btnModeA4', 'A4'],
+      ['btnModeA5', 'A5'],
+      ['btnModeA5_30', 'A5_30']
+    ];
+    map.forEach(([id, key]) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const active = currentFormat === key;
+      el.style.background = active ? '#10b981' : '#252525';
+      el.style.color = active ? '#000' : '#aaa';
+      el.style.border = active ? 'none' : '1px solid #444';
+    });
   }
 
-  // Persistência local (protege dados se minimizar ou bloquear o telemóvel)
   function saveSession() {
     try {
       localStorage.setItem('omr_pevidem_key', JSON.stringify(answerKey));
@@ -270,7 +277,7 @@
 
   async function startCamera() {
     loadSession();
-	updateFormatButtons(); // <-- Adicione esta linha aqui!
+    updateFormatButtons();
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: "environment", width: { ideal: 1600 }, height: { ideal: 1200 } },
@@ -609,8 +616,7 @@
     return { state: 'EMPTY', density: innerDensity };
   }
 
-  function readMetaRow(bin, W, H, ctx, startX_mm, cy_mm, stepX_mm, labels) {
-    const boxMm = 4.8;
+  function readMetaCoords(bin, W, H, ctx, xs_mm, cy_mm, labels, boxMm = 4.8) {
     const boxPx = boxMm * PX_PER_MM;
     const cy = toPxY(cy_mm);
     let bestIdx = -1;
@@ -618,7 +624,7 @@
     let secondDensity = 0;
 
     for (let i = 0; i < labels.length; i++) {
-      const cx = toPxX(startX_mm + i * stepX_mm);
+      const cx = toPxX(xs_mm[i]);
       const res = analyzeBox(bin, W, H, cx, cy, boxMm);
       if (res.state !== 'CANCELLED' && res.density > bestDensity) {
         secondDensity = bestDensity;
@@ -630,13 +636,18 @@
     }
 
     if (bestIdx !== -1 && (bestDensity - secondDensity) > 0.14) {
-      const cx = toPxX(startX_mm + bestIdx * stepX_mm);
+      const cx = toPxX(xs_mm[bestIdx]);
       ctx.strokeStyle = "#3b82f6";
       ctx.lineWidth = 3;
       ctx.strokeRect(cx - boxPx / 2, cy - boxPx / 2, boxPx, boxPx);
       return labels[bestIdx];
     }
     return "?";
+  }
+
+  function readMetaRow(bin, W, H, ctx, startX_mm, cy_mm, stepX_mm, labels, boxMm = 4.8) {
+    const xs = labels.map((_, i) => startX_mm + i * stepX_mm);
+    return readMetaCoords(bin, W, H, ctx, xs, cy_mm, labels, boxMm);
   }
 
   function updateTable() {
@@ -657,9 +668,9 @@
     document.getElementById('btnExport').disabled = studentRecords.length === 0;
   }
 
-
-    function evaluateSheet(bin, W, H, ctx, mode) {
+  function evaluateSheet(bin, W, H, ctx, mode) {
     let turma, ano, numAluno, periodo, dominio, aval, groupConfigs;
+    let qRowStep = 7.2, qOptStep = 9.2, boxMm = 5.6, numOpts = 7;
     const numLabels = Array.from({ length: 20 }, (_, i) => String(i + 1));
 
     if (currentFormat === 'A4') {
@@ -678,23 +689,34 @@
         { startQ: 31, count: 10, firstBubbleX: 118.0, firstBubbleY: 129.5 }
       ];
     } else {
-      // Geometria exata da folha A5 (Questão de Aula)
-      const stepMeta = 5.4;
-      ano      = readMetaRow(bin, W, H, ctx, 17.5, 14.0, stepMeta, ['7', '8', '9']);
-      turma    = readMetaRow(bin, W, H, ctx, 50.0, 14.0, stepMeta, ['A', 'B', 'C']);
-      periodo  = readMetaRow(bin, W, H, ctx, 82.0, 14.0, stepMeta, ['1', '2', '3']);
-      numAluno = readMetaRow(bin, W, H, ctx, 17.5, 21.0, stepMeta, numLabels);
-      dominio  = readMetaRow(bin, W, H, ctx, 17.5, 28.0, stepMeta, ['O', 'L', 'EL', 'G', 'T']);
-      aval     = readMetaRow(bin, W, H, ctx, 65.0, 28.0, stepMeta, ['1', '2', '3', '4', '5', '6']);
+      // Geometria exata das duas novas folhas A5 (122.5mm x 154mm)
+      const yMeta1 = 15.0;
+      const yMeta2 = 22.0;
+      ano      = readMetaCoords(bin, W, H, ctx, [11.5, 15.8, 20.1], yMeta1, ['7', '8', '9'], 3.8);
+      turma    = readMetaCoords(bin, W, H, ctx, [27.0, 31.3, 35.6], yMeta1, ['A', 'B', 'C'], 3.8);
+      periodo  = readMetaCoords(bin, W, H, ctx, [51.0, 55.3, 59.6], yMeta1, ['1', '2', '3'], 3.8);
+      dominio  = readMetaCoords(bin, W, H, ctx, [66.5, 70.8, 75.1, 79.4, 83.7], yMeta1, ['O', 'L', 'EL', 'G', 'T'], 3.8);
+      aval     = readMetaCoords(bin, W, H, ctx, [90.6, 94.9, 99.2, 103.5, 107.8, 112.1], yMeta1, ['1', '2', '3', '4', '5', '6'], 3.8);
+      numAluno = readMetaRow(bin, W, H, ctx, 11.5, yMeta2, 5.15, numLabels, 4.2);
 
-      groupConfigs = [
-        { startQ: 1, count: 15, firstBubbleX: 41.0, firstBubbleY: 50.0 }
-      ];
+      qRowStep = 6.9;
+      qOptStep = 9.0;
+      boxMm = 5.5;
+
+      if (currentFormat === 'A5') {
+        numOpts = 7;
+        groupConfigs = [
+          { startQ: 1, count: 15, firstBubbleX: 34.5, firstBubbleY: 45.5 }
+        ];
+      } else {
+        numOpts = 4;
+        groupConfigs = [
+          { startQ: 1,  count: 15, firstBubbleX: 23.5, firstBubbleY: 45.5 },
+          { startQ: 16, count: 15, firstBubbleX: 78.0, firstBubbleY: 45.5 }
+        ];
+      }
     }
 
-    const qRowStep = 7.2;
-    const qOptStep = 9.2;
-    const boxMm = 5.6;
     const boxPx = boxMm * PX_PER_MM;
     let detectedAnswers = {};
 
@@ -705,7 +727,7 @@
         const markedOpts = [];
 
         const rowResults = [];
-        for (let opt = 0; opt < 7; opt++) {
+        for (let opt = 0; opt < numOpts; opt++) {
           const cx = toPxX(g.firstBubbleX + opt * qOptStep);
           rowResults.push({ opt, cx, ...analyzeBox(bin, W, H, cx, cy, boxMm) });
         }
@@ -748,15 +770,17 @@
       saveSession();
       const totalActive = Object.values(answerKey).filter(arr => arr.length > 0).length;
       statusEl.style.borderLeftColor = "#f59e0b";
-      statusEl.innerText = `Chave ${currentFormat} guardada (${totalActive} itens)! Teste: P${periodo} | ${dominio} | Aval.${aval}. Pode ler já o 1.º aluno!`;
-      document.getElementById('previewTitle').innerText = `Chave ${currentFormat} lida (${totalActive} questões):`;
+      statusEl.innerText = `Chave ${FORMATS[currentFormat].label} guardada (${totalActive} itens)! Teste: P${periodo} | ${dominio} | Aval.${aval}. Pode ler já o 1.º aluno!`;
+      document.getElementById('previewTitle').innerText = `Chave ${FORMATS[currentFormat].label} lida (${totalActive} questões):`;
       document.getElementById('btnCaptureStudent').disabled = false;
     } else if (mode === 'STUDENT') {
       const gCorrect = [0, 0, 0, 0];
       const gTotal = [0, 0, 0, 0];
 
       for (let q = 1; q <= maxQ; q++) {
-        const gIdx = currentFormat === 'A4' ? Math.floor((q - 1) / 10) : 0;
+        const gIdx = currentFormat === 'A4'
+          ? Math.floor((q - 1) / 10)
+          : (currentFormat === 'A5_30' ? Math.floor((q - 1) / 15) : 0);
         if (answerKey[q] && answerKey[q].length > 0) {
           gTotal[gIdx]++;
           const ans = detectedAnswers[q] || [];
@@ -795,8 +819,8 @@
       document.getElementById('btnClear').style.display = 'block';
     }
   }
-  
-   async function exportCSV() {
+
+  async function exportCSV() {
     const header = "Ano_Turma;Numero;Teste;G1;G2;G3;G4;Total;G1_%;G2_%;G3_%;G4_%;Total_%\n";
     const rows = studentRecords.map(r => [
       r.anoTurma,
@@ -819,7 +843,6 @@
     const turmaInfo = studentRecords.length > 0 ? `${studentRecords[0].anoTurma}_${studentRecords[0].teste}` : "pauta";
     const fileName = `OMR_${turmaInfo}.csv`;
 
-    // 1. No GitHub/Chrome (HTTPS): partilha o ficheiro CSV em anexo
     try {
       const file = new File([csvWithBom], fileName, { type: 'text/csv;charset=utf-8;' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -834,13 +857,10 @@
       if (err.name === 'AbortError') return;
     }
 
-    // 2. No APK (sem aviso de HTTP/HTTPS URI): abre diretamente o Gmail/Email com a pauta pronta
     const subject = encodeURIComponent(`Pauta OMR - ${turmaInfo}`);
     const body = encodeURIComponent(csvPlain);
     window.location.href = `mailto:?subject=${subject}&body=${body}`;
   }
-
-
 </script>
 </body>
 </html>

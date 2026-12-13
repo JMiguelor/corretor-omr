@@ -5,6 +5,7 @@ const ASSETS = [
   './corretor.html',
   './folha.html',
   './folha_a5.html',
+  './folha_a5_30.html',
   './manifest.json',
   './mascote.png',
   './bandeira.png'
