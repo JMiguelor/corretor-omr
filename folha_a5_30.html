@@ -248,22 +248,9 @@
       width: 6.5mm;
     }
 
-    /* Instruções de preenchimento FORA da zona OMR */
-    .instructions-bar {
-      width: 122.5mm;
-      margin-top: 2mm;
-      padding: 1.1mm 1.8mm;
-      border: 0.4pt solid #aaa;
-      border-radius: 1.2mm;
-      box-sizing: border-box;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 5.7pt;
-      color: #222;
-      -webkit-print-color-adjust: exact;
-      print-color-adjust: exact;
-    }
+	
+
+
     .ex-group {
       display: flex;
       align-items: center;
@@ -310,12 +297,30 @@
       border-color: #111;
     }
 
+	    /* Créditos logo abaixo da zona OMR (cria margem de segurança para as âncoras) */
     .miguelor {
       color: #555;
-      margin-top: 1.2mm;
+      margin-top: 1.5mm;
       font-style: italic;
       text-align: center;
       font-size: 6pt;
+    }
+
+    /* Instruções de preenchimento bem afastadas da zona OMR */
+    .instructions-bar {
+      width: 122.5mm;
+      margin-top: 1.5mm;
+      padding: 1.1mm 1.8mm;
+      border: 0.4pt solid #aaa;
+      border-radius: 1.2mm;
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 5.7pt;
+      color: #222;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
     }
 
     .toolbar {
@@ -364,6 +369,7 @@
     half.className = 'half-a5';
     half.innerHTML = `
       <div class="header-a5">
+	  
         <table class="inst-table">
           <tr>
             <td class="logo-cell"><div class="logo-box"><img src="mascote.png" alt="Mascote"></div></td>
@@ -394,6 +400,7 @@
         <div class="q-frame-col q-frame-right"><div class="group-title">Questões (16 a 30)</div></div>
       </div>
 
+      <div class="miguelor">Corretor OMR by jomiguelor@gmail.com (2026)</div>
       <div class="instructions-bar">
         <div class="ex-group">
           <span><strong>Ex.:</strong> Marcar a opção D - </span>
@@ -414,7 +421,7 @@
           </div>
         </div>
       </div>
-      <div class="miguelor">Corretor OMR by jomiguelor@gmail.com (2026)</div>
+
     `;
     sheet.appendChild(half);
 

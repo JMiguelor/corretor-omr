@@ -30,6 +30,22 @@
       border-left: 5px solid #10b981;
       font-weight: 500;
     }
+    .format-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      width: 100%;
+      max-width: 500px;
+      margin-bottom: 8px;
+    }
+    .format-grid button {
+      padding: 8px 4px;
+      font-size: 0.75rem;
+      border-radius: 6px;
+      background: #252525;
+      color: #aaa;
+      border: 1px solid #444;
+    }
     .camera-box {
       position: relative;
       width: 100%;
@@ -128,10 +144,12 @@
 
   <div class="status" id="status">A iniciar câmara...</div>
 
-  <div style="display:flex; gap:6px; width:100%; max-width:500px; margin-bottom:8px;">
-    <button id="btnModeA4" onclick="setFormat('A4')" style="flex:1; padding:8px 4px; font-size:0.78rem; background:#10b981; color:#000;">A4 (40 itens)</button>
-    <button id="btnModeA5" onclick="setFormat('A5')" style="flex:1; padding:8px 4px; font-size:0.78rem; background:#252525; color:#aaa; border:1px solid #444;">A5 (15 A–G)</button>
-    <button id="btnModeA5_30" onclick="setFormat('A5_30')" style="flex:1; padding:8px 4px; font-size:0.78rem; background:#252525; color:#aaa; border:1px solid #444;">A5 (30 A–D)</button>
+  <div class="format-grid">
+    <button id="btnModeA4_30" onclick="setFormat('A4_30')">A4 (40 A–G)</button>
+    <button id="btnModeA4_60" onclick="setFormat('A4_60')">A4 (60 A–E)</button>
+    <button id="btnModeA5_15" onclick="setFormat('A5_15')">A5 (15 A–G)</button>
+    <button id="btnModeA5_30" onclick="setFormat('A5_30')">A5 (30 A–D)</button>
+    <button id="btnModeA5_28" onclick="setFormat('A5_28')">A5 (28 4G)</button>
   </div>
 
   <div class="camera-box">
@@ -181,14 +199,16 @@
 
   // Distância entre centros das 4 âncoras (9x9mm -> centro a 4.5mm dos bordos)
   const FORMATS = {
-    A4:    { label: 'A4',        spanW: 183.0, spanH: 199.0, maxQ: 40 }, // 192 - 9 = 183mm, 208 - 9 = 199mm
-    A5:    { label: 'A5 15Q',    spanW: 113.5, spanH: 145.0, maxQ: 15 }, // 122.5 - 9 = 113.5mm, 154 - 9 = 145mm
-    A5_30: { label: 'A5 30Q',    spanW: 113.5, spanH: 145.0, maxQ: 30 }  // 122.5 - 9 = 113.5mm, 154 - 9 = 145mm
+    A4_30: { label: 'A4 40Q',    spanW: 161.0, spanH: 199.0, maxQ: 40 }, // 170 - 9 = 161mm, 208 - 9 = 199mm (margens 2cm)
+    A4_60: { label: 'A4 60Q',    spanW: 161.0, spanH: 199.0, maxQ: 60 }, // 170 - 9 = 161mm, 208 - 9 = 199mm (4 grupos verticais)
+    A5_15: { label: 'A5 15Q',    spanW: 113.5, spanH: 145.0, maxQ: 15 }, // 122.5 - 9 = 113.5mm, 154 - 9 = 145mm
+    A5_30: { label: 'A5 30Q',    spanW: 113.5, spanH: 145.0, maxQ: 30 }, // 122.5 - 9 = 113.5mm, 154 - 9 = 145mm
+    A5_28: { label: 'A5 28Q 4G', spanW: 113.5, spanH: 145.0, maxQ: 28 }  // 122.5 - 9 = 113.5mm, 154 - 9 = 145mm (4 grupos x 7Q)
   };
 
   const urlParams = new URLSearchParams(window.location.search);
   const paramFmt = urlParams.get('formato');
-  let currentFormat = FORMATS[paramFmt] ? paramFmt : 'A4';
+  let currentFormat = FORMATS[paramFmt] ? paramFmt : 'A4_30';
 
   const ANCHOR_OFFSET_MM = 4.5;
   const PX_PER_MM = 5.2;
@@ -220,9 +240,11 @@
 
   function updateFormatButtons() {
     const map = [
-      ['btnModeA4', 'A4'],
-      ['btnModeA5', 'A5'],
-      ['btnModeA5_30', 'A5_30']
+      ['btnModeA4_30', 'A4_30'],
+      ['btnModeA4_60', 'A4_60'],
+      ['btnModeA5_15', 'A5_15'],
+      ['btnModeA5_30', 'A5_30'],
+      ['btnModeA5_28', 'A5_28']
     ];
     map.forEach(([id, key]) => {
       const el = document.getElementById(id);
@@ -670,26 +692,48 @@
 
   function evaluateSheet(bin, W, H, ctx, mode) {
     let turma, ano, numAluno, periodo, dominio, aval, groupConfigs;
-    let qRowStep = 7.2, qOptStep = 9.2, boxMm = 5.6, numOpts = 7;
+    let qRowStep = 7.2, qOptStep = 8.4, boxMm = 5.5, numOpts = 7;
+    let isVerticalOptions = false;
     const numLabels = Array.from({ length: 20 }, (_, i) => String(i + 1));
 
-    if (currentFormat === 'A4') {
-      const yMeta1 = 15.0, yMeta2 = 23.0, stepMeta = 5.9;
-      turma    = readMetaRow(bin, W, H, ctx, 21.5, yMeta1, stepMeta, ['A', 'B', 'C']);
-      ano      = readMetaRow(bin, W, H, ctx, 21.5, yMeta2, stepMeta, ['7', '8', '9']);
-      numAluno = readMetaRow(bin, W, H, ctx, 60.0, yMeta1, stepMeta, numLabels);
-      periodo  = readMetaRow(bin, W, H, ctx, 60.0, yMeta2, stepMeta, ['1', '2', '3']);
-      dominio  = readMetaRow(bin, W, H, ctx, 99.5, yMeta2, stepMeta, ['O', 'L', 'EL', 'G', 'T']);
-      aval     = readMetaRow(bin, W, H, ctx, 142.6, yMeta2, stepMeta, ['1', '2', '3', '4', '5', '6']);
+    if (currentFormat === 'A4_30' || currentFormat === 'A4_60') {
+      // Cabeçalho unificado A4 (margens 2cm -> zona OMR 170mm x 208mm)
+      const yMeta1 = 15.5;
+      const yMeta2 = 23.5;
+      ano      = readMetaCoords(bin, W, H, ctx, [21.0, 26.6, 32.2], yMeta1, ['7', '8', '9'], 4.5);
+      turma    = readMetaCoords(bin, W, H, ctx, [41.2, 46.8, 52.4], yMeta1, ['A', 'B', 'C'], 4.5);
+      periodo  = readMetaCoords(bin, W, H, ctx, [73.0, 78.6, 84.2], yMeta1, ['1', '2', '3'], 4.5);
+      dominio  = readMetaCoords(bin, W, H, ctx, [93.2, 98.8, 104.4, 110.0, 115.6], yMeta1, ['O', 'L', 'EL', 'G', 'T'], 4.5);
+      aval     = readMetaCoords(bin, W, H, ctx, [124.6, 130.2, 135.8, 141.4, 147.0, 152.6], yMeta1, ['1', '2', '3', '4', '5', '6'], 4.5);
+      numAluno = readMetaRow(bin, W, H, ctx, 21.0, yMeta2, 7.3, numLabels, 4.8);
 
-      groupConfigs = [
-        { startQ: 1,  count: 10, firstBubbleX: 22.0,  firstBubbleY: 44.5 },
-        { startQ: 11, count: 10, firstBubbleX: 22.0,  firstBubbleY: 129.5 },
-        { startQ: 21, count: 10, firstBubbleX: 118.0, firstBubbleY: 44.5 },
-        { startQ: 31, count: 10, firstBubbleX: 118.0, firstBubbleY: 129.5 }
-      ];
+      if (currentFormat === 'A4_30') {
+        qRowStep = 7.2;
+        qOptStep = 8.4;
+        boxMm = 5.5;
+        numOpts = 7;
+        groupConfigs = [
+          { startQ: 1,  count: 10, firstBubbleX: 20.0,  firstBubbleY: 44.5 },
+          { startQ: 11, count: 10, firstBubbleX: 20.0,  firstBubbleY: 130.5 },
+          { startQ: 21, count: 10, firstBubbleX: 106.5, firstBubbleY: 44.5 },
+          { startQ: 31, count: 10, firstBubbleX: 106.5, firstBubbleY: 130.5 }
+        ];
+      } else {
+        // A4_60: 4 grupos horizontais de 15 questões, opções A-E na vertical
+        isVerticalOptions = true;
+        qOptStep = 10.0; // Passo horizontal entre questões (17.5mm .. 157.5mm)
+        qRowStep = 6.0;  // Passo vertical entre opções A..E
+        boxMm = 5.1;
+        numOpts = 5;
+        groupConfigs = [
+          { startQ: 1,  count: 15, firstBubbleX: 17.5, firstBubbleY: 42.5 },
+          { startQ: 16, count: 15, firstBubbleX: 17.5, firstBubbleY: 84.5 },
+          { startQ: 31, count: 15, firstBubbleX: 17.5, firstBubbleY: 126.5 },
+          { startQ: 46, count: 15, firstBubbleX: 17.5, firstBubbleY: 168.5 }
+        ];
+      }
     } else {
-      // Geometria exata das duas novas folhas A5 (122.5mm x 154mm)
+      // Geometria exata das folhas A5 (122.5mm x 154mm) - A5 e A5_30 intactos!
       const yMeta1 = 15.0;
       const yMeta2 = 22.0;
       ano      = readMetaCoords(bin, W, H, ctx, [11.5, 15.8, 20.1], yMeta1, ['7', '8', '9'], 3.8);
@@ -699,20 +743,31 @@
       aval     = readMetaCoords(bin, W, H, ctx, [90.6, 94.9, 99.2, 103.5, 107.8, 112.1], yMeta1, ['1', '2', '3', '4', '5', '6'], 3.8);
       numAluno = readMetaRow(bin, W, H, ctx, 11.5, yMeta2, 5.15, numLabels, 4.2);
 
-      qRowStep = 6.9;
-      qOptStep = 9.0;
       boxMm = 5.5;
+      qOptStep = 9.0;
 
-      if (currentFormat === 'A5') {
+      if (currentFormat === 'A5_15') {
+        qRowStep = 6.9;
         numOpts = 7;
         groupConfigs = [
           { startQ: 1, count: 15, firstBubbleX: 34.5, firstBubbleY: 45.5 }
         ];
-      } else {
+      } else if (currentFormat === 'A5_30') {
+        qRowStep = 6.9;
         numOpts = 4;
         groupConfigs = [
           { startQ: 1,  count: 15, firstBubbleX: 23.5, firstBubbleY: 45.5 },
           { startQ: 16, count: 15, firstBubbleX: 78.0, firstBubbleY: 45.5 }
+        ];
+      } else {
+        // A5_28: 4 grupos de 7 questões A-D (grelha 2x2)
+        qRowStep = 6.5;
+        numOpts = 4;
+        groupConfigs = [
+          { startQ: 1,  count: 7, firstBubbleX: 23.5, firstBubbleY: 42.5 },
+          { startQ: 8,  count: 7, firstBubbleX: 78.0, firstBubbleY: 42.5 },
+          { startQ: 15, count: 7, firstBubbleX: 23.5, firstBubbleY: 99.5 },
+          { startQ: 22, count: 7, firstBubbleX: 78.0, firstBubbleY: 99.5 }
         ];
       }
     }
@@ -723,13 +778,23 @@
     groupConfigs.forEach(g => {
       for (let r = 0; r < g.count; r++) {
         const qNum = g.startQ + r;
-        const cy = toPxY(g.firstBubbleY + r * qRowStep);
         const markedOpts = [];
-
         const rowResults = [];
-        for (let opt = 0; opt < numOpts; opt++) {
-          const cx = toPxX(g.firstBubbleX + opt * qOptStep);
-          rowResults.push({ opt, cx, ...analyzeBox(bin, W, H, cx, cy, boxMm) });
+
+        if (!isVerticalOptions) {
+          // Leitura padrão: questões descem em Y, opções avançam em X
+          const cy = toPxY(g.firstBubbleY + r * qRowStep);
+          for (let opt = 0; opt < numOpts; opt++) {
+            const cx = toPxX(g.firstBubbleX + opt * qOptStep);
+            rowResults.push({ opt, cx, cy, ...analyzeBox(bin, W, H, cx, cy, boxMm) });
+          }
+        } else {
+          // Leitura vertical (A4_60): questões avançam em X, opções descem em Y
+          const cx = toPxX(g.firstBubbleX + r * qOptStep);
+          for (let opt = 0; opt < numOpts; opt++) {
+            const cy = toPxY(g.firstBubbleY + opt * qRowStep);
+            rowResults.push({ opt, cx, cy, ...analyzeBox(bin, W, H, cx, cy, boxMm) });
+          }
         }
 
         const validDensities = rowResults.filter(x => x.state !== 'CANCELLED').map(x => x.density).sort((a, b) => a - b);
@@ -755,7 +820,7 @@
           if (stroke) {
             ctx.strokeStyle = stroke;
             ctx.lineWidth = 3.5;
-            ctx.strokeRect(item.cx - boxPx / 2, cy - boxPx / 2, boxPx, boxPx);
+            ctx.strokeRect(item.cx - boxPx / 2, item.cy - boxPx / 2, boxPx, boxPx);
           }
         });
 
@@ -778,9 +843,12 @@
       const gTotal = [0, 0, 0, 0];
 
       for (let q = 1; q <= maxQ; q++) {
-        const gIdx = currentFormat === 'A4'
-          ? Math.floor((q - 1) / 10)
-          : (currentFormat === 'A5_30' ? Math.floor((q - 1) / 15) : 0);
+        let gIdx = 0;
+        if (currentFormat === 'A4_30') gIdx = Math.floor((q - 1) / 10);
+        else if (currentFormat === 'A4_60') gIdx = Math.floor((q - 1) / 15);
+        else if (currentFormat === 'A5_30') gIdx = Math.floor((q - 1) / 15);
+        else if (currentFormat === 'A5_28') gIdx = Math.floor((q - 1) / 7);
+
         if (answerKey[q] && answerKey[q].length > 0) {
           gTotal[gIdx]++;
           const ans = detectedAnswers[q] || [];

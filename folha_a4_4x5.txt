@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <title>Folha de Respostas OMR 60Q (4 Grupos Horizontais) - EB 2,3 de Pevidém</title>
+  <style>
+    @page { size: A4; margin: 0; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: Arial, sans-serif;
+      background: #eee;
+      display: flex;
+      justify-content: center;
+    }
+    .page-a4 {
+      width: 210mm;
+      height: 297mm;
+      background: white;
+      box-sizing: border-box;
+      padding: 10mm 20mm 8mm 20mm;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+    @media print {
+      html, body { background: white; height: 297mm; overflow: hidden; }
+      .page-a4 { box-shadow: none; }
+      .no-print { display: none !important; }
+      [contenteditable] { background: transparent !important; outline: none !important; }
+    }
+
+    [contenteditable] {
+      cursor: text;
+      border-radius: 2px;
+      padding: 0 2px;
+    }
+    [contenteditable]:hover, [contenteditable]:focus {
+      background: #fffbeb;
+      outline: 1px dashed #d97706;
+    }
+
+    /* Cabeçalho Institucional alinhado aos 170mm da zona OMR */
+    .header-free-zone {
+      width: 170mm;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .inst-table, .inst-table td,
+    .name-box, .result-box, .obs-box,
+    .domains-table, .domains-table th, .domains-table td {
+      border: 0.25pt solid #333;
+    }
+
+    .inst-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .inst-table td {
+      padding: 1.4mm 2mm;
+      vertical-align: middle;
+      text-align: center;
+    }
+    .logo-cell { width: 14mm; padding: 0.8mm !important; }
+    .logo-box {
+      width: 11mm;
+      height: 11mm;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .logo-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .inst-col-left, .inst-col-right { width: 50%; }
+    .inst-main-line { font-size: 10.5pt; font-weight: bold; line-height: 1.25; }
+    .inst-sub-line { font-size: 8.5pt; line-height: 1.25; margin-top: 0.5mm; color: #222; }
+
+    .student-bar {
+      margin-top: 3.5px;
+      display: flex;
+      gap: 1mm;
+      height: 11mm;
+    }
+    .name-box {
+      flex: 1;
+      padding: 1.5mm 2.5mm;
+      font-size: 9pt;
+      font-weight: normal;
+      font-style: italic;
+      display: flex;
+      align-items: center;
+    }
+    .result-box {
+      width: 52mm;
+      box-sizing: border-box;
+      padding: 1.5mm 2.5mm;
+      font-size: 9pt;
+      font-style: italic;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .bottom-header-bar {
+      margin-top: 3.5px;
+      display: flex;
+      align-items: stretch;
+      gap: 1mm;
+    }
+    .obs-box {
+      flex: 1;
+      padding: 1.5mm 2.5mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .obs-title { font-size: 9pt; font-style: italic; }
+    .obs-footer { display: flex; font-size: 8.5pt; font-style: italic; }
+    .obs-enc { width: 65%; }
+    .obs-prof { width: 35%; }
+
+    .domains-box { width: 52mm; flex-shrink: 0; }
+    .domains-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      text-align: center;
+    }
+    .domains-table th, .domains-table td { padding: 0.3mm 0.5mm; }
+    .domains-table .dom-header { font-size: 8pt; font-style: italic; height: 4mm; }
+    .domains-table .dom-labels { font-size: 8pt; font-weight: bold; height: 4mm; background: #f5f5f5; }
+    .domains-table .dom-values { height: 9mm; }
+
+    /* ============================================================
+       ZONA OMR DE ALTA PRECISÃO (170mm x 208mm)
+       ============================================================ */
+    .omr-container {
+      margin-top: 3.5mm;
+      width: 170mm;
+      height: 208mm;
+      position: relative;
+      box-sizing: border-box;
+    }
+
+    /* Âncoras "Olho de Boi" (9mm x 9mm) */
+    .anchor {
+      width: 9mm;
+      height: 9mm;
+      position: absolute;
+      box-sizing: border-box;
+      border: 1.6mm solid #000;
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .anchor::after {
+      content: "";
+      width: 2.8mm;
+      height: 2.8mm;
+      background: #000;
+      display: block;
+    }
+    .tl { top: 0; left: 0; }
+    .tr { top: 0; right: 0; }
+    .bl { bottom: 0; left: 0; }
+    .br { bottom: 0; right: 0; }
+
+    /* Bolhas OMR (5.1mm para caber 5 opções na vertical com folga) */
+    .bubble {
+      position: absolute;
+      width: 5.1mm;
+      height: 5.1mm;
+      border: 0.9pt solid #666;
+      border-radius: 0.7mm;
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 5.8pt;
+      color: #444;
+      transform: translate(-50%, -50%);
+      user-select: none;
+    }
+    .bubble::after {
+      content: "";
+      width: 3.4mm;
+      height: 3.4mm;
+      border: 0.65pt solid #888;
+      border-radius: 50%;
+      position: absolute;
+    }
+    .bubble.meta-b {
+      width: 4.8mm;
+      height: 4.8mm;
+      font-size: 5.4pt;
+    }
+    .bubble.meta-b::after {
+      width: 3.2mm;
+      height: 3.2mm;
+    }
+    .bubble.meta-r1 {
+      width: 4.5mm;
+      height: 4.5mm;
+      font-size: 5pt;
+    }
+    .bubble.meta-r1::after {
+      width: 3.0mm;
+      height: 3.0mm;
+    }
+
+    /* Rótulos e Molduras Visuais */
+    .meta-frame {
+      position: absolute;
+      top: 11mm;
+      left: 5mm;
+      width: 160mm;
+      height: 19mm;
+      border-bottom: 1.2pt solid #444;
+      box-sizing: border-box;
+    }
+    .lbl {
+      position: absolute;
+      font-size: 7.5pt;
+      font-weight: bold;
+      color: #111;
+      transform: translateY(-50%);
+      text-align: right;
+    }
+    .sep-dash {
+      position: absolute;
+      font-size: 7.5pt;
+      font-weight: bold;
+      color: #444;
+      line-height: 1;
+      transform: translate(-50%, -50%);
+      user-select: none;
+    }
+
+    /* 4 Faixas Horizontais de Questões */
+    .h-group-frame {
+      position: absolute;
+      left: 5mm;
+      width: 160mm;
+      height: 38.5mm;
+      border: 0.7pt solid #bbb;
+      border-radius: 2mm;
+      box-sizing: border-box;
+    }
+
+    /* Título do grupo rodado a -90º sobre a borda esquerda da caixa */
+    .group-title-vert {
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translate(-50%, -50%) rotate(-90deg);
+      background: white;
+      padding: 0 2mm;
+      font-size: 7.5pt;
+      font-weight: bold;
+      color: #222;
+      text-transform: uppercase;
+      white-space: nowrap;
+      letter-spacing: 0.3px;
+    }
+
+    /* Número da questão centrado acima da coluna de bolhas */
+    .q-col-lbl {
+      position: absolute;
+      font-size: 8pt;
+      font-weight: bold;
+      color: #111;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      width: 8mm;
+    }
+
+    /* Créditos logo abaixo da zona OMR */
+    .miguelor {
+      color: #444;
+      margin-top: 2mm;
+      font-weight: normal;
+      font-style: italic;
+      text-align: center;
+      font-size: 7pt;
+    }
+
+    /* Instruções de preenchimento no rodapé */
+    .instructions-bar {
+      width: 170mm;
+      margin-top: 1.5mm;
+      padding: 1.3mm 3mm;
+      border: 0.4pt solid #aaa;
+      border-radius: 1.5mm;
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      font-size: 7pt;
+      color: #222;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .ex-group {
+      display: flex;
+      align-items: center;
+      gap: 1.5mm;
+    }
+    .ex-squares {
+      display: flex;
+      gap: 0.8mm;
+    }
+    .ex-box {
+      width: 4.3mm;
+      height: 4.3mm;
+      border: 0.8pt solid #555;
+      border-radius: 0.6mm;
+      box-sizing: border-box;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 5pt;
+      color: #444;
+    }
+    .ex-box::after {
+      content: "";
+      width: 2.8mm;
+      height: 2.8mm;
+      border: 0.6pt solid #777;
+      border-radius: 50%;
+      position: absolute;
+    }
+    .ex-box.mark-circle { color: transparent; }
+    .ex-box.mark-circle::after { background: #111; border-color: #111; }
+    .ex-box.cancel-square { background: #111; border-color: #111; color: transparent; }
+    .ex-box.cancel-square::after { border-color: #111; }
+
+    .toolbar {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      background: #1f2937;
+      color: white;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    }
+    .toolbar button {
+      background: #10b981;
+      color: #000;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 13px;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="toolbar no-print">
+  <strong>Folha OMR 60Q (4 Grupos Horizontais)</strong>
+  <button onclick="window.print()">Imprimir / Guardar PDF</button>
+</div>
+
+<div class="page-a4">
+  <div class="header-free-zone">
+    <table class="inst-table">
+      <tr>
+        <td class="logo-cell"><div class="logo-box"><img id="mascotImg" src="" alt="Mascote"></div></td>
+        <td class="inst-col-left">
+          <div class="inst-main-line" contenteditable="true" id="ed-school">Escola EB 2, 3 de Pevidém</div>
+          <div class="inst-sub-line" contenteditable="true" id="ed-subject">Português | 2026/2027</div>
+        </td>
+        <td class="inst-col-right">
+          <div class="inst-main-line" contenteditable="true" id="ed-eval">Avaliação Global</div>
+          <div class="inst-sub-line" contenteditable="true" id="ed-date">dezembro de 2026</div>
+        </td>
+        <td class="logo-cell"><div class="logo-box"><img id="flagImg" src="" alt="Bandeira"></div></td>
+      </tr>
+    </table>
+
+    <div class="student-bar">
+      <div class="name-box">Nome:&nbsp;</div>
+      <div class="result-box"><span>Resultado:</span><span>%</span></div>
+    </div>
+
+    <div class="bottom-header-bar">
+      <div class="obs-box">
+        <div class="obs-title" contenteditable="true" id="ed-obs">Observações:</div>
+        <div class="obs-footer">
+          <span class="obs-enc">O Enc. de Educação:</span>
+          <span class="obs-prof">| O Professor:</span>
+        </div>
+      </div>
+      <div class="domains-box">
+        <table class="domains-table">
+          <tr><th colspan="5" class="dom-header">Por domínio / critério</th></tr>
+          <tr class="dom-labels"><td>O</td><td>L</td><td>EL</td><td>G</td><td>E</td></tr>
+          <tr class="dom-values"><td></td><td></td><td></td><td></td><td></td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ZONA OMR (170mm x 208mm) -->
+  <div class="omr-container" id="omr-area">
+    <div class="anchor tl"></div>
+    <div class="anchor tr"></div>
+    <div class="anchor bl"></div>
+    <div class="anchor br"></div>
+    <div class="meta-frame"></div>
+  </div>
+
+  <div class="miguelor">Corretor OMR by jomiguelor@gmail.com (2026)</div>
+
+  <div class="instructions-bar">
+    <div class="ex-group">
+      <span><strong>Ex.:</strong> Marcar a opção D - </span>
+      <div class="ex-squares">
+        <div class="ex-box">A</div>
+        <div class="ex-box">B</div>
+        <div class="ex-box">C</div>
+        <div class="ex-box mark-circle">D</div>
+      </div>
+    </div>
+    <div class="ex-group">
+      <span>Anular a opção B e marcar a D - </span>
+      <div class="ex-squares">
+        <div class="ex-box">A</div>
+        <div class="ex-box cancel-square">B</div>
+        <div class="ex-box">C</div>
+        <div class="ex-box mark-circle">D</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.getElementById('mascotImg').src = "mascote.png";
+  document.getElementById('flagImg').src = "bandeira.png";
+
+  const omr = document.getElementById('omr-area');
+
+  function addLabel(text, x_mm, y_mm, width_mm = 12) {
+    const el = document.createElement('div');
+    el.className = 'lbl';
+    el.style.left = (x_mm - width_mm) + 'mm';
+    el.style.top = y_mm + 'mm';
+    el.style.width = width_mm + 'mm';
+    el.textContent = text;
+    omr.appendChild(el);
+  }
+
+  function addDash(x_mm, y_mm) {
+    const el = document.createElement('div');
+    el.className = 'sep-dash';
+    el.style.left = x_mm + 'mm';
+    el.style.top = y_mm + 'mm';
+    el.textContent = '-';
+    omr.appendChild(el);
+  }
+
+  function addBubble(label, x_mm, y_mm, mode = 'q') {
+    const el = document.createElement('div');
+    el.className = mode === 'r1' ? 'bubble meta-r1' : (mode === 'r2' ? 'bubble meta-b' : 'bubble');
+    el.style.left = x_mm + 'mm';
+    el.style.top = y_mm + 'mm';
+    el.textContent = label;
+    omr.appendChild(el);
+  }
+
+  function renderSegmentedRow(groups, startX, y_mm, step, extraGap) {
+    let cx = startX;
+    let lastCenter = null;
+    groups.forEach((items, gIdx) => {
+      if (gIdx > 0) {
+        cx = lastCenter + step + extraGap;
+        addDash((lastCenter + cx) / 2, y_mm);
+      }
+      items.forEach(item => {
+        addBubble(item, cx, y_mm, 'r1');
+        lastCenter = cx;
+        cx += step;
+      });
+    });
+  }
+
+  // ============================================================
+  // IDENTIFICAÇÃO UNIFORMIZADA (ESTILO A5) NA ZONA OMR DE 170mm
+  // ============================================================
+  const yMeta1 = 15.5;
+  const yMeta2 = 23.5;
+
+  addLabel("A/T:", 17.5, yMeta1, 10);
+  renderSegmentedRow(
+    [['7', '8', '9'], ['A', 'B', 'C']],
+    21.0,
+    yMeta1,
+    5.6,
+    3.4
+  );
+
+  addLabel("Cód.:", 69.5, yMeta1, 10);
+  renderSegmentedRow(
+    [['1', '2', '3'], ['O', 'L', 'EL', 'G', 'T'], ['1', '2', '3', '4', '5', '6']],
+    73.0,
+    yMeta1,
+    5.6,
+    3.4
+  );
+
+  const stepMeta = 7.3;
+  addLabel("N.º:", 17.5, yMeta2, 10);
+  for (let i = 0; i < 20; i++) {
+    addBubble(String(i + 1), 21.0 + i * stepMeta, yMeta2, 'r2');
+  }
+
+  // ============================================================
+  // 60 QUESTÕES EM 4 GRUPOS HORIZONTAIS (15 QUESTÕES x 5 OPÇÕES)
+  // ============================================================
+  const hGroups = [
+    { num: 1, startQ: 1,  frameY: 33.5,  firstOptY: 42.5 },
+    { num: 2, startQ: 16, frameY: 75.5,  firstOptY: 84.5 },
+    { num: 3, startQ: 31, frameY: 117.5, firstOptY: 126.5 },
+    { num: 4, startQ: 46, frameY: 159.5, firstOptY: 168.5 }
+  ];
+
+  const optLabels = ['A', 'B', 'C', 'D', 'E'];
+  const firstColX = 17.5; // Primeira questão (1, 16, 31, 46)
+  const qColStep = 10.0;  // Passo horizontal entre questões (17.5mm até 157.5mm)
+  const optRowStep = 6.0; // Passo vertical entre opções A..E
+
+  hGroups.forEach(g => {
+    const frame = document.createElement('div');
+    frame.className = 'h-group-frame';
+    frame.style.top = g.frameY + 'mm';
+    frame.innerHTML = `<div class="group-title-vert" contenteditable="true" id="ed-hgrp-${g.num}">Grupo ${g.num}</div>`;
+    omr.appendChild(frame);
+
+    for (let c = 0; c < 15; c++) {
+      const qNum = g.startQ + c;
+      const cx = firstColX + c * qColStep;
+
+      // Número da questão centrado por cima da coluna
+      const numLbl = document.createElement('div');
+      numLbl.className = 'q-col-lbl';
+      numLbl.style.left = cx + 'mm';
+      numLbl.style.top = (g.firstOptY - 5.2) + 'mm';
+      numLbl.textContent = qNum + '.';
+      omr.appendChild(numLbl);
+
+      // Opções dispostas na vertical (A a E)
+      optLabels.forEach((opt, oIdx) => {
+        addBubble(opt, cx, g.firstOptY + oIdx * optRowStep);
+      });
+    }
+  });
+
+  window.onload = function() {
+    ['ed-school', 'ed-subject', 'ed-eval', 'ed-date', 'ed-obs', 'ed-hgrp-1', 'ed-hgrp-2', 'ed-hgrp-3', 'ed-hgrp-4'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const savedText = localStorage.getItem('pevidem_' + id);
+      if (savedText) el.innerHTML = savedText;
+      el.addEventListener('input', () => localStorage.setItem('pevidem_' + id, el.innerHTML));
+    });
+  };
+</script>
+</body>
+</html>
